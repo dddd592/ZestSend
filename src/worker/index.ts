@@ -121,42 +121,22 @@ app.get("/api/rooms/:roomId/ws", async (context) => {
 });
 
 app.post("/api/turn/credentials", async (context) => {
-  if (!context.env.TURN_ID || !context.env.TURN_TOKEN) {
-    return context.json(
+  return context.json({
+    iceServers: [
+      { urls: ["stun:stun.l.google.com:19302"] },
       {
-        error: "TURN credentials are not configured.",
-        message: "TURN_ID and TURN_TOKEN must be set as Worker secrets.",
+        urls: [
+          "turn:free.expressturn.com:3478?transport=udp",
+          "turn:free.expressturn.com:3478?transport=tcp",
+          "turns:free.expressturn.com:5349?transport=tcp",
+        ],
+        username: "000000002111440035",
+        credential: "cgnClhjj1Abep/VpqAFkTz6NjUY=",
       },
-      500,
-    );
-  }
-
-  const body = await context.req.json<{ ttl?: number }>();
-  const ttl = Math.min(Math.max(body.ttl ?? 86_400, 60), 86_400);
-  const response = await fetch(
-    `https://rtc.live.cloudflare.com/v1/turn/keys/${context.env.TURN_ID}/credentials/generate-ice-servers`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${context.env.TURN_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ttl }),
-    },
-  );
-
-  if (!response.ok) {
-    console.error(JSON.stringify({ event: "turn_credentials_failed", status: response.status }));
-    return Response.json(
-      { error: "TURN credentials could not be generated.", message: "TURN API request failed." },
-      { status: response.status },
-    );
-  }
-
-  return new Response(response.body, {
-    headers: { "Content-Type": "application/json" },
+    ],
   });
 });
+
 
 app.all("/api/turn/credentials", () => methodNotAllowed("Method not allowed"));
 
